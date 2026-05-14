@@ -16,6 +16,7 @@
     "body-parser": "^2.2.2",
     "commander": "^14.0.3",
     "cors": "^2.8.6",
+    "dataloader": "^2.2.3",
     "express": "^5.2.1",
     "graphql": "^16.14.0",
     "graphql-ws": "^6.0.8",

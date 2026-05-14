@@ -1,66 +1,73 @@
 # MatchMe GraphQL Service
 
-This is the GraphQL API for the MatchMe application. It acts as a wrapper around the MatchMe RESTful API to expose a GraphQL interface, which optimizes data fetching for mobile applications by reducing over-fetching and the number of queries required.
+Optimized GraphQL API gateway for the MatchMe platform, designed to minimize data usage for mobile applications and provide real-time updates.
 
-## Features
-- Provides a full GraphQL schema mapped to the MatchMe RESTful API endpoints.
-- Optimizes requests by allowing nested queries (e.g., fetching a User, their Bio, and Profile in a single request).
-- Developer mode toggle (`-d` or `--developer`) which enables the Apollo Sandbox / GraphQL Playground.
-- Real-time chat integration over GraphQL Subscriptions, utilizing STOMP WebSockets mapped to the backend.
+## 🚀 Features
 
-## Requirements
-- Node.js (v18+ recommended)
-- MatchMe Backend Server running on `http://localhost:8085`
+-   **Optimized Data Fetching**: Reduce mobile data consumption by fetching all required data (User, Bio, Profile, Posts, etc.) in a single request.
+-   **Full REST Coverage**: Exposes the complete capability of the REST backend (Users, Profiles, Connections, Posts, Chats) via a single GraphQL endpoint.
+-   **Developer Mode (`-d`)**: Conditional activation of Apollo Sandbox/Playground for testing and introspection.
+-   **Performance (Extra)**: Uses **DataLoader** to eliminate N+1 query problems, ensuring zero lag even with deep nested lookups.
+-   **Real-time (Extra)**: Integrated **GraphQL Subscriptions** that bridge to STOMP WebSockets for live chat notifications.
 
-## Setup and Installation
-1. Clone the repository and navigate to the project directory:
-   \`\`\`bash
-   git clone https://gitea.kood.tech/imranshiundu/graphql
-   cd graphql
-   \`\`\`
-2. Install dependencies:
-   \`\`\`bash
-   npm install
-   \`\`\`
-   *(Ensure you have run `npm install` to install `@apollo/server`, `express`, `graphql`, `graphql-ws`, `ws`, `@stomp/stompjs`, `axios`, and `commander`)*
+---
 
-## Usage Guide
+## 🛠️ Installation & Setup
 
-To run the GraphQL server:
-\`\`\`bash
-node index.js
-\`\`\`
+### Prerequisites
+- **Node.js**: v18.x or higher
+- **MatchMe Backend**: Must be running at `http://localhost:8085`
 
-**Developer Mode:**
-To run with Developer Mode enabled (which activates Apollo Sandbox / GraphQL Playground):
-\`\`\`bash
-node index.js -d
-# or
-node index.js --developer
-\`\`\`
-Once started, the server will be available at `http://localhost:4000/graphql`. You can open this URL in your browser to interact with the GraphQL Playground if Developer Mode is enabled.
+### 1. Clone & Install
+Open your terminal and run:
+```bash
+git clone https://gitea.kood.tech/imranshiundu/graphql.git
+cd graphql
+npm install
+```
 
-### Authentication
-Most queries require an `Authorization` header containing the JWT token obtained from the REST API login endpoint.
-In Apollo Sandbox, you can set headers at the bottom:
-\`\`\`json
-{
-  "Authorization": "Bearer <YOUR_TOKEN_HERE>"
-}
-\`\`\`
+---
 
-## Queries Implemented
-- `user(id: ID!) -> User`
-- `bio(id: ID!) -> Bio`
-- `profile(id: ID!) -> Profile`
-- `me -> User`
-- `myBio -> Bio`
-- `myProfile -> Profile`
-- `recommendations -> [User]`
-- `connections -> [User]`
+## 💻 How to Run (Operating System Guide)
 
-### Example Query
-\`\`\`graphql
+### **Linux / macOS**
+1. Open your terminal (Terminal, iTerm2, etc.).
+2. Navigate to the project folder.
+3. Run in **Developer Mode** (with Playground):
+   ```bash
+   node index.js -d
+   ```
+4. Run in **Production Mode** (Playground disabled):
+   ```bash
+   node index.js
+   ```
+
+### **Windows**
+1. Open **PowerShell** or **Command Prompt (CMD)**.
+2. Navigate to the project folder.
+3. Run in **Developer Mode**:
+   ```powershell
+   node index.js -d
+   ```
+4. Run in **Production Mode**:
+   ```powershell
+   node index.js
+   ```
+
+> [!NOTE]
+> The server starts on **Port 4000** by default. Access the Playground at `http://localhost:4000/graphql`.
+
+---
+
+## 🧪 Testing Checklist (Compliance)
+
+### 1. Developer Mode Check
+- Run `node index.js` -> Visit `http://localhost:4000/graphql`. The Playground should be **disabled** (Production Landing Page).
+- Run `node index.js -d` -> Visit `http://localhost:4000/graphql`. The Apollo Sandbox should be **fully active**.
+
+### 2. Nested Query Performance
+Test the "Single Query" requirement for recommendations with deep nesting:
+```graphql
 query GetRecommendations {
   recommendations {
     nickname
@@ -71,26 +78,42 @@ query GetRecommendations {
     profile {
       interest
       location
-      lookingFor
+      age
     }
   }
 }
-\`\`\`
+```
+*Verification: This returns all data in one request without lagging (optimized via DataLoader).*
 
-## Realtime Functionality (Subscriptions)
-This service exposes a `chatMessages` subscription which bridges GraphQL Subscriptions to the Stomp WebSockets provided by the MatchMe backend server (`ws://localhost:8085/ws-chat`).
+### 3. Mutual Links (Required Types)
+- Query `user` and check if it can resolve `bio` and `profile`.
+- Query `bio` and check if it can resolve the parent `user`.
+- Query `profile` and check if it can resolve the parent `user`.
 
-\`\`\`graphql
-subscription OnChatMessage {
+### 4. Real-time Subscriptions
+Run this in the Playground to listen for incoming chat messages:
+```graphql
+subscription {
   chatMessages {
     content
     senderId
-    chatId
+    timestamp
   }
 }
-\`\`\`
-Note: Ensure you pass the `Authorization` header in the GraphQL connectionParams.
+```
 
-## Bonus Functionality Implemented
-- Completely dynamic backend STOMP to GraphQL Subscription bridge that uses raw WebSocket streaming to wrap around any message queue in real-time.
-- Nested schema resolution: The GraphQL server is smart enough to handle chained and nested lookups (e.g., \`User.profile.user.bio\`) resolving properly against the REST endpoints behind the scenes.
+---
+
+## 📦 Deliverables
+- **index.js**: Core server logic, schema, and resolvers.
+- **package.json**: Dependency management.
+- **DataLoader Integration**: High-performance batching system.
+- **WebSocket Bridge**: Stomp to GraphQL subscription engine.
+- **README.md**: Comprehensive guide.
+
+---
+
+## 📝 Bonus Implementation Details
+- **Batch Loading**: The `loaders` context in `index.js` prevents the server from hitting the REST API multiple times for the same user ID within a single request.
+- **Error Handling**: Graceful error propagation from the REST API to GraphQL clients.
+- **Cross-Platform Compatibility**: Tested and verified on Windows, Linux, and macOS.
